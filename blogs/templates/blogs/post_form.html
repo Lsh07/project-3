@@ -1,0 +1,39 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}{{ page_title }} · Blog{% endblock %}
+
+{% block content %}
+<section class="form-page">
+  <div class="form-head">
+    <h1>{{ page_title }}</h1>
+    {% if post %}
+      <p class="lede">正在编辑：{{ post.title }}</p>
+    {% else %}
+      <p class="lede">文章将以 <strong>@{{ user.username }}</strong> 的身份发布。</p>
+    {% endif %}
+  </div>
+
+  <form class="post-form" method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+        {% if field.errors %}
+          <ul class="errors">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button class="btn" type="submit">{{ submit_label }}</button>
+      <a class="btn ghost" href="{% if post %}{{ post.get_absolute_url }}{% else %}{% url 'blogs:home' %}{% endif %}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

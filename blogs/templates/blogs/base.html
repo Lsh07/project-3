@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Blog{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'blogs/style.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{% url 'blogs:home' %}">Blog<span class="dot">.</span></a>
+      <nav class="nav">
+        <a href="{% url 'blogs:home' %}">全部文章</a>
+        {% if user.is_authenticated %}
+          <a class="nav-cta" href="{% url 'blogs:new_post' %}">写文章</a>
+          <span class="who">@{{ user.username }}</span>
+          <a href="{% url 'admin:index' %}">管理</a>
+          <form class="logout-form" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="link-btn">退出</button>
+          </form>
+        {% else %}
+          <a class="nav-cta" href="{% url 'login' %}">登录</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Django 5 · Python 课程小项目 · Blog</div>
+  </footer>
+</body>
+</html>

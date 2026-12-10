@@ -1,0 +1,14 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}403 · 无权编辑{% endblock %}
+
+{% block content %}
+<section class="message-page">
+  <p class="code">403</p>
+  <h1>不能编辑别人的文章</h1>
+  <p class="lede">你只能编辑自己发布的文章。请返回列表，选择你名下的文章。</p>
+  <div class="form-actions">
+    <a class="btn" href="{% url 'blogs:home' %}">返回文章列表</a>
+  </div>
+</section>
+{% endblock %}

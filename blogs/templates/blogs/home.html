@@ -1,0 +1,46 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}全部文章 · Blog{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">DJANGO BLOG</p>
+  <h1>全部文章</h1>
+  <p class="lede">所有文章公开可读；注册用户登录后可以发布文章，并编辑自己发布的内容。</p>
+</section>
+
+<div class="toolbar">
+  <span class="count">共 {{ posts|length }} 篇文章 · 按发布时间排序</span>
+  {% if user.is_authenticated %}
+    <a class="btn" href="{% url 'blogs:new_post' %}">+ 写新文章</a>
+  {% else %}
+    <a class="btn ghost" href="{% url 'login' %}?next={% url 'blogs:new_post' %}">登录后发布</a>
+  {% endif %}
+</div>
+
+<div class="post-list">
+  {% for post in posts %}
+    <article class="card">
+      <div class="card-head">
+        <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+        <div class="meta">
+          <span class="author">{{ post.author.username }}</span>
+          <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"Y-m-d H:i" }}</time>
+        </div>
+      </div>
+      <p class="excerpt">{{ post.excerpt }}</p>
+      <div class="actions">
+        <a class="read" href="{{ post.get_absolute_url }}">阅读全文 →</a>
+        {% if user == post.author %}
+          <a class="edit" href="{% url 'blogs:edit_post' post.pk %}">编辑</a>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="empty">
+      <h2>还没有文章</h2>
+      <p>登录后点击“写新文章”，发布第一篇博客吧。</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
