@@ -47,11 +47,13 @@
 \urlstyle{same}
 
 \captionsetup{font=small, labelfont=bf}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
 \setlength{\emergencystretch}{2em}
 \tolerance=2000
-\linespread{1.18}
+\linespread{1.12}
 
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
 \titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
@@ -145,12 +147,12 @@
     \toprule
     题号 & 要求 & 实现位置 \\
     \midrule
-    19-1 & 创建 Blog 项目与 blogs 应用，定义 BlogPost 模型 & \texttt{Blog/}、\texttt{blogs/models.py} \\
-    19-1 & 创建超级用户，用 admin 发布短文 & \texttt{blogs/admin.py}、演示 fixture \\
+    19-1 & 创建 Blog 项目、blogs 应用与模型 & \texttt{Blog/}、\texttt{blogs/models.py} \\
+    19-1 & 创建超级用户，用 admin 发布短文 & \texttt{admin.py}、fixture \\
     19-1 & 首页按时间顺序展示全部文章 & \texttt{views.home}、\texttt{home.html} \\
-    19-1 & 提供新建与编辑文章表单 & \texttt{forms.BlogPostForm}、\texttt{post\_form.html} \\
+    19-1 & 提供新建与编辑文章表单 & \texttt{BlogPostForm}、\texttt{post\_form.html} \\
     19-5 & 文章与用户绑定；公开可读、登录可写 & author 外键、\texttt{login\_required} \\
-    19-5 & 编辑前校验文章归属，阻止越权修改 & \texttt{views.edit\_post} \\
+    19-5 & 编辑前校验归属，阻止越权修改 & \texttt{views.edit\_post} \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -419,91 +421,57 @@ System check identified no issues (0 silenced).
 
 \subsection{比较与取舍}
 
-实现“只有作者能编辑”有两条常见路径：一是在模板里判断并隐藏编辑入口；二是在视图里做
-对象级校验。前者体验好但完全不设防，手工输入 URL 即可绕过；本项目两者都做，但把视图校验
-作为安全边界。另一处取舍是越权时返回 403 还是 404：403 语义明确、调试方便，适合课程项目；
-生产系统若担心暴露文章是否存在，可改为 404，代价是排错信息变少。排序也值得说明：
-教材写“chronological order”，我按字面实现为时间升序，若产品上更希望“最新在前”，只需把
-\texttt{Meta.ordering} 改为 \texttt{['-date\_added']}，视图与模板无需改动。
+实现“只有作者能编辑”有两条路径：模板隐藏入口，或视图做对象级校验。前者体验好但不设防，
+手工输入 URL 即可绕过；本项目两者都做，并把视图校验作为安全边界。越权返回 403 语义明确、
+便于调试；若生产环境担心暴露文章是否存在，可改为 404。排序按教材字面实现为时间升序，
+若要“最新在前”，只需把 \texttt{Meta.ordering} 改为 \texttt{['-date\_added']}，视图与模板
+无需改动。
 
 \subsection{失败与修正}
 
-开发中最典型的一次失败来自“空标题”测试：我原以为 \texttt{clean\_title} 会给出自定义提示，
-但 \texttt{ModelForm} 的 \texttt{required} 校验先于 \texttt{clean\_*} 执行，实际返回的是
-“这个字段是必填项”，测试因此失败。修正方式是在表单 \texttt{\_\_init\_\_} 中覆写字段的
-\texttt{error\_messages['required']}，让默认校验也输出统一文案。这件小事说明：校验顺序不能
-想当然，测试能把“看起来对”的代码打回原形。另一个坑是时区：\texttt{date\_added} 以 UTC 存储，
-模板按 \texttt{Asia/Shanghai} 显示，构造 fixture 时必须用 \texttt{make\_aware} 包装朴素时间，
-否则会出现时区警告或显示偏移。
+最典型的失败来自“空标题”测试：原以为 \texttt{clean\_title} 会给出自定义提示，但
+\texttt{ModelForm} 的 \texttt{required} 校验先于 \texttt{clean\_*} 执行，实际返回
+“这个字段是必填项”，测试失败。修正方式是在表单 \texttt{\_\_init\_\_} 中覆写
+\texttt{error\_messages['required']}，让默认校验也输出统一文案。这说明校验顺序不能
+想当然，测试能把“看起来对”的代码打回原形。另一个坑是时区：\texttt{date\_added} 以 UTC
+存储、模板按 \texttt{Asia/Shanghai} 显示，构造 fixture 时必须用 \texttt{make\_aware}
+包装朴素时间。
 
 \subsection{局限与改进}
 
-当前版本仍有明显局限：没有分页、搜索、注册、富文本与图片上传；SQLite 在并发写入下较弱；
+当前版本仍有局限：没有分页、搜索、注册、富文本与图片上传；SQLite 并发写入较弱；
 \texttt{DEBUG=True} 与硬编码 \texttt{SECRET\_KEY} 只适合本地演示；没有部署、HTTPS、限流与
-审计日志；权限只区分“作者/非作者”，缺少角色与内容审核。后续可以：用
-\texttt{Paginator} 做分页，增加注册与邮箱验证，把 \texttt{slug} 作为 URL；用
-\texttt{UpdateView} + \texttt{UserPassesTestMixin} 重构编辑视图，把归属校验沉淀为可复用
-mixin；迁移到 PostgreSQL，用环境变量管理密钥，补上 GitHub Actions 持续集成与覆盖率报告。
+审计日志；权限只区分“作者/非作者”，缺少角色与内容审核。后续可以用 \texttt{Paginator}
+分页、增加注册与邮箱验证、用 \texttt{slug} 作为 URL；用 \texttt{UpdateView} +
+\texttt{UserPassesTestMixin} 重构编辑视图；迁移到 PostgreSQL，用环境变量管理密钥，并补上
+CI 与覆盖率报告。
 
-\subsection{小结}
-
-这个小项目把课堂上的模型、视图、模板、表单、认证与后台串成了一条完整链路。最大的收获
-不是“会写 CRUD”，而是理解了权限必须落在服务端、校验顺序会影响安全性，以及测试能把
-模糊的需求变成可执行的验收标准。代码、数据与报告都可以从仓库一条命令复现，这让我对
-“可复现”本身也有了更具体的认识。
+\textbf{小结：}本项目把模型、视图、模板、表单、认证与后台串成完整链路。最大的收获不是
+“会写 CRUD”，而是理解权限必须落在服务端、校验顺序会影响安全性，以及测试能把模糊需求
+变成可执行的验收标准。
 
 \newpage
 
 % ============================================================
 % 批阅与成绩评定页
 % ============================================================
-\begin{tikzpicture}[remember picture, overlay]
-  \draw[thick]
-    ($(current page.north west)+(2cm,-3cm)$)
-    rectangle
-    ($(current page.south east)+(-2cm,3.5cm)$);
-\end{tikzpicture}
-
-\vspace{1cm}
+\thispagestyle{plain}
 
 \noindent \textbf{指导教师批阅意见：}
-\vspace{6cm}
-\hfill
-
-\vspace{1cm}
+\vspace{7cm}
 
 \noindent \textbf{成绩评定：}
+\vspace{3.2cm}
+
+\hfill \textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.6cm]
+
+\hfill \textbf{年}\quad\quad\textbf{月}\quad\quad\textbf{日}\quad
+
 \vspace{2cm}
-\hfill
 
-\vspace{1cm}
-
-\noindent
-\hfill
-\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
-
-\hfill
-\textbf{年}\quad\quad
-\textbf{月}\quad\quad
-\textbf{日}\quad
-
-\vspace{1cm}
-
-\noindent \textbf{备注：}
-
-\begin{tikzpicture}[remember picture, overlay]
-  \node[
-    anchor=north west,
-    inner sep=0pt,
-    text width=\dimexpr\paperwidth-4cm\relax
-  ] at ($(current page.south west)+(2cm,3.1cm)$) {
-    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
-      \small
-      \noindent
-      \textbf{注：}\hspace{0.5em}1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
-      \phantom{\textbf{注：}\hspace{0.5em}}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
-    \end{minipage}
-  };
-\end{tikzpicture}
+\noindent \textbf{备注：}\\[0.3cm]
+{\small\noindent
+\textbf{注：}1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+\phantom{\textbf{注：}}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。}
 
 \end{document}
