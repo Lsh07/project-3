@@ -49,6 +49,8 @@
 \captionsetup{font=small, labelfont=bf}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\tolerance=2000
 \linespread{1.18}
 
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
@@ -132,7 +134,7 @@
 每篇文章绑定作者，所有人可公开阅读，只有注册用户能发布文章；编辑视图必须先确认当前用户
 是作者本人，再处理表单。
 
-验收点与实现位置的对应关系见表~\ref{tab:req}。
+验收点与实现位置的对应关系见表 1。
 
 \begin{table}[H]
   \centering
@@ -158,7 +160,7 @@
 实现采用 Django 的 MVT 架构：模型层用 ORM 映射 SQLite 数据库；视图层用函数视图组织查询、
 权限判断与跳转；模板层用 Django Template 渲染页面；表单层用 \texttt{ModelForm} 复用模型字段，
 并在服务端做二次校验；认证与后台直接复用 \texttt{django.contrib.auth} 与 \texttt{django.contrib.admin}，
-不重复造轮子。一次请求的处理路径如图~\ref{fig:flow} 所示：URLconf 把请求分派给视图，视图通过
+不重复造轮子。一次请求的处理路径如图 1 所示：URLconf 把请求分派给视图，视图通过
 ORM 读写数据库、组装上下文，模板渲染后返回 HTML。
 
 \begin{figure}[H]
@@ -184,7 +186,7 @@ ORM 读写数据库、组装上下文，模板渲染后返回 HTML。
   \label{fig:flow}
 \end{figure}
 
-为避免“页面能打开就算完成”，我把验收条件写成了 12 个自动化测试（见第~\ref{sec:results} 节），
+为避免“页面能打开就算完成”，我把验收条件写成了 12 个自动化测试（见第 4 节），
 用测试输出与 HTTP 状态矩阵作为可核查的证据，而不是只靠手工点击。
 
 % ============================================================
@@ -196,7 +198,7 @@ ORM 读写数据库、组装上下文，模板渲染后返回 HTML。
 \texttt{date\_added} 与作者 \texttt{author}。发布时间使用 \texttt{auto\_now\_add=True}，
 由数据库层自动写入；作者使用指向 \texttt{AUTH\_USER\_MODEL} 的外键，删除用户时级联删除其文章，
 并通过 \texttt{related\_name="blog\_posts"} 支持反向查询。\texttt{Meta.ordering=['date\_added']}
-把“按时间顺序”固化为模型默认行为，避免每个视图各写一套排序（代码~\ref{lst:model}）。
+把“按时间顺序”固化为模型默认行为，避免每个视图各写一套排序（代码 1）。
 
 \begin{lstlisting}[label={lst:model}, language=Python]
 class BlogPost(models.Model):
@@ -230,7 +232,7 @@ class BlogPost(models.Model):
 \texttt{author} 再保存，作者字段不出现在表单里，用户无法伪造。
 
 编辑视图的关键是校验顺序：先取文章、再判断归属，只有确认是作者本人才绑定并校验表单
-（代码~\ref{lst:edit}）。若把校验放到 \texttt{form.is\_valid()} 之后，攻击者仍可通过构造
+（代码 2）。若把校验放到 \texttt{form.is\_valid()} 之后，攻击者仍可通过构造
 POST 请求触发保存；把校验放在绑定之前，非作者会直接得到 403，表单逻辑根本不会执行。
 
 \begin{lstlisting}[label={lst:edit}, language=Python]
@@ -274,7 +276,7 @@ def edit_post(request, pk):
 
 \subsection{环境与依赖}
 
-开发与验证环境见表~\ref{tab:env}。依赖只有 Django 一项，固定为 5.2.20，写在
+开发与验证环境见表 2。依赖只有 Django 一项，固定为 5.2.20，写在
 \texttt{requirements.txt} 中；SQLite 由 Python 标准库提供，无需额外安装。数据库文件
 \texttt{db.sqlite3} 不提交到仓库，改由迁移与 fixture 还原，避免把本机状态带进版本库。
 
@@ -299,7 +301,7 @@ def edit_post(request, pk):
 
 \subsection{运行步骤}
 
-在项目根目录依次执行以下命令，即可从空环境还原完整站点（代码~\ref{lst:run}）。
+在项目根目录依次执行以下命令，即可从空环境还原完整站点（代码 3）。
 其中 \texttt{loaddata demo\_data} 会导入 3 个用户与 4 篇演示文章；也可以跳过该步，
 用 \texttt{createsuperuser} 创建自己的账号后从后台发文章。
 
@@ -312,7 +314,7 @@ python manage.py loaddata demo_data
 python manage.py runserver
 \end{lstlisting}
 
-演示账号见表~\ref{tab:accounts}，密码仅用于课程检查。仓库地址为
+演示账号见表 3，密码仅用于课程检查。仓库地址为
 \url{https://github.com/Lsh07/project-3}，仓库为公开状态，助教与老师可直接访问；
 README 中说明了目录结构、路由、测试与复现命令。
 
@@ -339,7 +341,7 @@ README 中说明了目录结构、路由、测试与复现命令。
 \subsection{访问控制矩阵}
 
 用 Django 测试客户端分别以匿名、作者 alice、非作者 bob 与超级用户身份访问核心路由，
-结果见表~\ref{tab:access}（302 表示重定向到登录页）。可以看到：列表与详情对所有人开放；
+结果见表 4（302 表示重定向到登录页）。可以看到：列表与详情对所有人开放；
 未登录访问新建/编辑页被重定向；alice 能打开自己的编辑页，bob 打开同一 URL 得到 403；
 后台只对超级用户返回 200。
 
@@ -367,7 +369,7 @@ README 中说明了目录结构、路由、测试与复现命令。
 
 \subsection{自动化测试}
 
-12 个测试全部通过，覆盖公开访问、认证、归属、表单校验与模型行为，分组见表~\ref{tab:tests}。
+12 个测试全部通过，覆盖公开访问、认证、归属、表单校验与模型行为，分组见表 5。
 测试使用内存数据库，每个用例独立建库，不污染开发数据。
 
 \begin{table}[H]
@@ -392,7 +394,7 @@ README 中说明了目录结构、路由、测试与复现命令。
 
 \subsection{关键输出}
 
-测试与系统检查的真实终端输出如下（代码~\ref{lst:test}）。\texttt{Ran 12 tests in 3.105s}
+测试与系统检查的真实终端输出如下（代码 4）。\texttt{Ran 12 tests in 3.105s}
 与 \texttt{OK} 是功能正确性的直接证据；\texttt{check} 无告警说明配置、URL 与模型定义一致。
 
 \begin{lstlisting}[label={lst:test}]
@@ -498,8 +500,8 @@ mixin；迁移到 PostgreSQL，用环境变量管理密钥，补上 GitHub Actio
     \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
       \small
       \noindent
-      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
-      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+      \textbf{注：}\hspace{0.5em}1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\hspace{0.5em}}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
     \end{minipage}
   };
 \end{tikzpicture}
