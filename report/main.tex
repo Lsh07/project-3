@@ -220,7 +220,8 @@ class BlogPost(models.Model):
 
 后台用 \texttt{@admin.register} 注册 \texttt{BlogPostAdmin}，列表页展示标题、作者与时间，
 并提供按作者/时间的筛选、标题与正文的搜索、日期层级导航；\texttt{date\_added} 设为只读，
-防止误改发布时间。超级用户创建后即可在 \texttt{/admin/} 发布短文，这一步也用于验证模型与迁移。
+防止误改发布时间。超级用户创建后即可在 \texttt{/admin/} 管理文章，后台列表、筛选与日期
+导航也用于验证模型与迁移。
 
 \subsection{视图、路由与表单}
 
