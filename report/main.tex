@@ -53,7 +53,7 @@
 \setlength{\parskip}{0pt}
 \setlength{\emergencystretch}{2em}
 \tolerance=2000
-\linespread{1.12}
+\linespread{1.10}
 
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
 \titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
@@ -263,8 +263,8 @@ def edit_post(request, pk):
 未登录用户看到的导航是“登录”，登录后变为“写文章 / 管理 / 退出”。样式为原生 CSS，
 使用卡片、圆角与响应式断点，桌面与窄屏都能正常阅读。
 
-需要强调：模板里隐藏“编辑”按钮只是交互优化，真正的安全边界在视图层的归属判断。
-即使手工输入编辑 URL 或构造 POST 请求，非作者依然会被 403 拦截。
+需要强调：模板隐藏“编辑”按钮只是交互优化，真正的安全边界在视图层的归属判断；
+即使手工构造 POST 请求，非作者依然会被 403 拦截。
 
 \subsection{本人贡献}
 
@@ -424,28 +424,25 @@ System check identified no issues (0 silenced).
 
 实现“只有作者能编辑”有两条路径：模板隐藏入口，或视图做对象级校验。前者体验好但不设防，
 手工输入 URL 即可绕过；本项目两者都做，并把视图校验作为安全边界。越权返回 403 语义明确、
-便于调试；若生产环境担心暴露文章是否存在，可改为 404。排序按教材字面实现为时间升序，
-若要“最新在前”，只需把 \texttt{Meta.ordering} 改为 \texttt{['-date\_added']}，视图与模板
-无需改动。
+便于调试；若生产环境担心暴露文章是否存在，可改为 404。排序按字面实现为升序；若要“最新在前”，只需把 \texttt{Meta.ordering} 改为
+\texttt{['-date\_added']}。
 
 \subsection{失败与修正}
 
 最典型的失败来自“空标题”测试：原以为 \texttt{clean\_title} 会给出自定义提示，但
 \texttt{ModelForm} 的 \texttt{required} 校验先于 \texttt{clean\_*} 执行，实际返回
 “这个字段是必填项”，测试失败。修正方式是在表单 \texttt{\_\_init\_\_} 中覆写
-\texttt{error\_messages['required']}，让默认校验也输出统一文案。这说明校验顺序不能
-想当然，测试能把“看起来对”的代码打回原形。另一个坑是时区：\texttt{date\_added} 以 UTC
-存储、模板按 \texttt{Asia/Shanghai} 显示，构造 fixture 时必须用 \texttt{make\_aware}
-包装朴素时间。
+\texttt{error\_messages['required']}，让默认校验也输出统一文案。这说明校验顺序不能想当然，测试能暴露想当然的代码。另一个坑是时区：\texttt{date\_added}
+以 UTC 存储、模板按 \texttt{Asia/Shanghai} 显示，构造 fixture 时必须用
+\texttt{make\_aware} 包装朴素时间。
 
 \subsection{局限与改进}
 
 当前版本仍有局限：没有分页、搜索、注册、富文本与图片上传；SQLite 并发写入较弱；
 \texttt{DEBUG=True} 与硬编码 \texttt{SECRET\_KEY} 只适合本地演示；没有部署、HTTPS、限流与
-审计日志；权限只区分“作者/非作者”，缺少角色与内容审核。后续可以用 \texttt{Paginator}
+审计日志；权限只区分“作者/非作者”，缺少角色与内容审核。后续可用 \texttt{Paginator}
 分页、增加注册与邮箱验证、用 \texttt{slug} 作为 URL；用 \texttt{UpdateView} +
-\texttt{UserPassesTestMixin} 重构编辑视图；迁移到 PostgreSQL，用环境变量管理密钥，并补上
-CI 与覆盖率报告。
+\texttt{UserPassesTestMixin} 重构编辑视图；迁移到 PostgreSQL，并以环境变量管理密钥。
 
 \textbf{小结：}本项目把模型、视图、模板、表单、认证与后台串成完整链路。最大的收获不是
 “会写 CRUD”，而是理解权限必须落在服务端、校验顺序会影响安全性，以及测试能把模糊需求
